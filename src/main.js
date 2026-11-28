@@ -10,7 +10,7 @@ import { Gems } from './items.js';
 import { Team } from './team.js';
 import { Chapter1 } from './chapter1.js';
 import { Arena } from './arena.js';
-import { BOSS_INFO } from './bosses.js';
+import { BOSS_INFO, FINAL } from './boss-list.js';
 import { input, updateInput, resetTouch } from './input.js';
 import { hud } from './hud.js';
 import { say, hideCaption, unlockSpeech } from './voice.js';
@@ -25,6 +25,7 @@ const G = {
   scene: R.scene,
   camera: R.camera,
   lens: R.lens,
+  renderer: R.renderer,
 };
 G.sky = createSky(R.renderer, R.scene);
 G.blackhole = createBlackHole();
@@ -44,6 +45,17 @@ function loadSave() {
 }
 function writeSave(data) {
   try { if (data) localStorage.setItem(SAVE_KEY, JSON.stringify(data)); else localStorage.removeItem(SAVE_KEY); } catch (e) { /* ignore */ }
+}
+// progress: chapter 1 done + which of the 9 bosses have a gold star
+function progress() {
+  const s = loadSave();
+  if (s && s.v === 2) return { ch1: !!s.ch1, beaten: (s.beaten || []).slice(0, 9), gems: s.gems || 0 };
+  return { ch1: false, beaten: [], gems: 0 };
+}
+let prog = progress();
+function saveProgress() {
+  prog.gems = G.team.gems;
+  writeSave({ v: 2, ch1: prog.ch1, beaten: prog.beaten, gems: prog.gems });
 }
 let kind = 'lion';
 try { kind = localStorage.getItem('itbh-kind') || 'lion'; } catch (e) { /* ignore */ }
@@ -70,7 +82,7 @@ function selectKind(k, speak) {
   if (speak) {
     initAudio();
     sfx.chime();
-    say(k === 'lion' ? 'You are the Lion! Coyote is your buddy.' : 'You are the Coyote! Lion is your buddy.', k === 'lion' ? '🦁' : '🐺');
+    say(k === 'lion' ? 'You are the Lion! Roar!' : 'You are the Coyote! Awoooo!', k === 'lion' ? '🦁' : '🐺');
   }
 }
 selectKind(kind, false);
@@ -78,10 +90,11 @@ $('pick-lion').addEventListener('click', () => selectKind('lion', true));
 $('pick-coyote').addEventListener('click', () => selectKind('coyote', true));
 
 function refreshContinue() {
-  const s = loadSave();
+  prog = progress();
   const b = $('btn-continue');
-  if (s && s.stage >= 0 && s.stage < 3) {
-    b.textContent = `▶ ${BOSS_INFO[s.stage].emoji}`;
+  if (prog.ch1) {
+    const n = prog.beaten.slice(0, 8).filter(Boolean).length;
+    b.textContent = `▶ 🗺️ ⭐${n}`;
     b.classList.remove('hidden');
   } else b.classList.add('hidden');
 }
@@ -93,7 +106,6 @@ let stateT = 0;
 let paused = false;
 let ch1 = null;
 let arena = null;
-let bossIndex = 0;
 let newStar = null;
 
 function showGameUI(v) {
@@ -101,6 +113,7 @@ function showGameUI(v) {
   hud.showTouch(v && input.touch);
 }
 
+// stage: 0 = chapter 1, 'map' = straight to the boss map
 function startGame(stage) {
   initAudio();
   unlockSpeech();
@@ -109,26 +122,30 @@ function startGame(stage) {
   title.visible = false;
   resetTouch();
   G.team.setup(kind);
-  const save = loadSave();
-  G.team.gems = stage > 0 && save ? save.gems || 0 : 0;
-  G.team.meter = stage > 0 ? 0.6 : 0;
+  prog = progress();
+  G.team.gems = stage === 'map' ? prog.gems : 0;
+  G.team.meter = stage === 'map' ? 0.6 : 0;
   showGameUI(true);
-  hud.p2Hint(input.keyboard && !input.p2Joined);
   if (stage === 0) {
     ch1 = new Chapter1(G);
     ch1.start();
     state = 'ch1';
   } else {
-    beginArena(stage - 1);
+    beginMap();
   }
 }
 
-function beginArena(i) {
+function beginMap() {
   if (!arena) arena = new Arena(G);
-  bossIndex = i;
+  prog.ch1 = true;
+  saveProgress();
+  arena.showMap(prog.beaten);
+  state = 'map';
+}
+
+function beginBoss(i) {
   arena.startBoss(i);
   state = 'arena';
-  writeSave({ stage: i, gems: G.team.gems });
 }
 
 function goTitle() {
@@ -142,7 +159,7 @@ function goTitle() {
   G.shocks.clear();
   G.shots.clear();
   G.gems.clear();
-  if (G.team.p1) { G.team.p1.dispose(); G.team.p2.dispose(); G.team.p1 = null; }
+  if (G.team.p1) { G.team.p1.dispose(); G.team.p1 = null; }
   if (G.team.beast) G.team.beast.root.visible = false;
   showGameUI(false);
   hud.hideKeys();
@@ -162,10 +179,7 @@ function goTitle() {
 }
 
 $('btn-play').addEventListener('click', () => startGame(0));
-$('btn-continue').addEventListener('click', () => {
-  const s = loadSave();
-  startGame(s ? s.stage + 1 : 0);
-});
+$('btn-continue').addEventListener('click', () => startGame('map'));
 $('btn-again').addEventListener('click', goTitle);
 $('btn-resume').addEventListener('click', () => setPaused(false));
 $('btn-home').addEventListener('click', goTitle);
@@ -186,15 +200,6 @@ function setPaused(p) {
   if (p) { window.speechSynthesis && window.speechSynthesis.cancel(); hud.keysHelp(60000); } else hud.hideKeys();
 }
 input.onPause = () => setPaused(!paused);
-input.onJoin = () => {
-  if (paused || !(state === 'ch1' || state === 'arena') || !G.team.p2) return false;
-  G.team.p2.isAI = false;
-  hud.p2Hint(false);
-  const k2 = G.team.p2.kind === 'lion' ? '🦁' : '🐺';
-  say(`Player two is the ${G.team.p2.kind === 'lion' ? 'Lion' : 'Coyote'}! Arrow keys to fly, Enter to blast!`, k2);
-  sfx.chime();
-  return true;
-};
 
 window.addEventListener('keydown', (e) => {
   if (state === 'title' && (e.code === 'Space' || e.code === 'Enter') && !e.repeat) {
@@ -205,7 +210,7 @@ window.addEventListener('keydown', (e) => {
   if (state === 'title' && (e.code === 'ArrowRight' || e.code === 'KeyD')) selectKind('coyote', true);
 });
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden && (state === 'ch1' || state === 'arena')) setPaused(true);
+  if (document.hidden && (state === 'ch1' || state === 'arena' || state === 'map')) setPaused(true);
 });
 
 // ---------------------------------------------------------------- per-state updates
@@ -258,12 +263,12 @@ function updateWarp(dt) {
   stateT += dt;
   const t = stateT;
   const cam = G.camera;
-  const { p1, p2 } = G.team;
+  const { p1 } = G.team;
   const sp = lerp(40, 380, Math.min(1, t / 2.4) ** 2);
   ch1.d += sp * dt;
   ch1.rigZ = -ch1.d;
-  for (const h of [p1, p2]) {
-    h.pos.x = damp(h.pos.x, h === p1 ? -1.5 : 1.5, 2, dt);
+  for (const h of [p1]) {
+    h.pos.x = damp(h.pos.x, 0, 2, dt);
     h.pos.y = damp(h.pos.y, 0, 2, dt);
     h.pos.z = ch1.rigZ;
     h.roll += dt * (1 + t * 2);
@@ -291,12 +296,15 @@ function updateWarp(dt) {
     ch1.dispose();
     ch1 = null;
     G.particles.clear();
-    beginArena(0);
-    state = 'arenaIn';
+    beginMap();
+    state = 'fadeIn';
+    fadeNext = 'map';
     stateT = 0;
   }
 }
 
+let fadeNext = 'map';
+let diveTo = null;
 function updateFadeIn(dt, next) {
   stateT += dt;
   hud.flash(clamp(1 - stateT / 1.0, 0, 1));
@@ -304,14 +312,27 @@ function updateFadeIn(dt, next) {
   if (stateT > 1.0) state = next;
 }
 
+// flash between the map and a boss fight (either way)
+function startDive(to) {
+  diveTo = to;
+  state = 'dive';
+  stateT = 0;
+  sfx.whoosh(1.4);
+}
 function updateDive(dt) {
-  // between bosses: whoosh deeper into the hole
   stateT += dt;
   arena.update(dt);
-  hud.flash(clamp((stateT - 0.6) / 0.8, 0, 1));
-  if (stateT > 1.5) {
-    beginArena(bossIndex + 1);
-    state = 'arenaIn';
+  hud.flash(clamp((stateT - 0.3) / 0.6, 0, 1));
+  if (stateT > 1.0) {
+    if (diveTo === 'map') {
+      saveProgress();
+      arena.showMap(prog.beaten);
+      fadeNext = 'map';
+    } else {
+      arena.startBoss(diveTo);
+      fadeNext = 'arena';
+    }
+    state = 'fadeIn';
     stateT = 0;
   }
 }
@@ -320,7 +341,7 @@ function updateOutro(dt) {
   stateT += dt;
   const t = stateT;
   arena.update(dt);
-  const { p1, p2 } = G.team;
+  const { p1 } = G.team;
   // a brand-new star is born where the monster was
   if (!newStar) {
     newStar = new THREE.Group();
@@ -332,8 +353,8 @@ function updateOutro(dt) {
     R.scene.add(newStar);
     playMusic('win');
     sfx.win();
-    say('You did it! Lion and Coyote turned the black hole into a brand new star!', '🌟');
-    writeSave(null);
+    say(`You did it! The ${G.team.name} turned the black hole into a brand new star!`, '🌟');
+    saveProgress();
   }
   const k = clamp(t / 5, 0, 1);
   newStar.userData.core.scale.setScalar(3 + k * 9 + Math.sin(t * 3) * 0.6);
@@ -343,7 +364,7 @@ function updateOutro(dt) {
   arena.floorMat.uniforms.uBright.value = 1 - k * 0.7;
   if (Math.random() < 0.5) G.particles.burst(newStar.position, { count: 3, speed: 20, size: 0.6, life: 1.4 });
   // heroes do happy loops
-  for (const [h, ph] of [[p1, 0], [p2, Math.PI]]) {
+  for (const [h, ph] of [[p1, 0]]) {
     const a = t * 0.9 + ph;
     h.pos.x = damp(h.pos.x, Math.cos(a) * 18, 2, dt);
     h.pos.z = damp(h.pos.z, Math.sin(a) * 18, 2, dt);
@@ -378,17 +399,20 @@ function frame(now) {
         hud.keysHelp(1);
       }
     } else if (state === 'warp') updateWarp(dt);
-    else if (state === 'arenaIn') updateFadeIn(dt, 'arena');
-    else if (state === 'arena') {
+    else if (state === 'fadeIn') updateFadeIn(dt, fadeNext);
+    else if (state === 'map') {
       const r = arena.update(dt);
-      if (r === 'next') { state = 'dive'; stateT = 0; sfx.whoosh(1.6); }
-      else if (r === 'won') { state = 'outro'; stateT = 0; }
+      if (r && r.enter !== undefined) startDive(r.enter);
+    } else if (state === 'arena') {
+      const r = arena.update(dt);
+      if (r === 'map') { saveProgress(); startDive('map'); }
+      else if (r === 'won') { saveProgress(); state = 'outro'; stateT = 0; }
     } else if (state === 'dive') updateDive(dt);
     else if (state === 'outro' || state === 'victory') updateOutro(dt);
     G.particles.update(dt);
     G.shocks.update(dt);
     updateHud();
-    hud.showTouch(input.touch && (state === 'ch1' || state === 'arena' || state === 'arenaIn'));
+    hud.showTouch(input.touch && (state === 'ch1' || state === 'arena' || state === 'map' || state === 'fadeIn'));
   }
   const spin = state === 'title' || state === 'ch1' || state === 'warp' ? 0.0 : 0.05;
   G.sky.update(dt, G.camera, spin);
@@ -406,4 +430,4 @@ requestAnimationFrame(frame);
 window.addEventListener('pointerdown', () => initAudio(), { once: true });
 
 // handy for testing in the console
-window.__game = { G, startGame, goTitle, get state() { return state; }, get arena() { return arena; }, get ch1() { return ch1; } };
+window.__game = { G, startGame, goTitle, get state() { return state; }, get arena() { return arena; }, get ch1() { return ch1; }, get prog() { return prog; } };

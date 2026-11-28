@@ -16,7 +16,8 @@ const el = {
   touch: $('touch'),
   tSuper: $('t-super'),
   tShieldCd: $('t-shield-cd'),
-  p2: $('p2-hint'),
+  stars: $('stars'),
+  starsCount: $('stars-count'),
   keys: $('keys-help'),
   bossname: $('bossname'),
   bnEmoji: $('bn-emoji'),
@@ -73,8 +74,9 @@ export const hud = {
     clearTimeout(bossHitTimer);
     bossHitTimer = setTimeout(() => el.boss.classList.remove('hit'), 120);
   },
-  p2Hint(v) {
-    el.p2.classList.toggle('hidden', !v);
+  stars(v, n = 0) {
+    el.stars.classList.toggle('hidden', !v);
+    el.starsCount.textContent = n;
   },
   keysHelp(ms = 9000) {
     el.keys.classList.remove('hidden');

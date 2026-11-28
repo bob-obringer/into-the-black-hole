@@ -47,6 +47,7 @@ export class Hero {
     this.shieldT = 0;
     this.shieldCd = 0;
     this.invuln = 0;
+    this.slowT = 0;
     this.fireCd = 0;
     this.isAI = true;
     this.inBeast = false;

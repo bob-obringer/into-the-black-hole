@@ -8,7 +8,7 @@ const V = () => new THREE.Vector3();
 
 // striped red warning texture (hazard stripes with soft edges)
 let warnTex = null;
-function WARN_TEX() {
+export function WARN_TEX() {
   if (warnTex) return warnTex;
   const c = document.createElement('canvas');
   c.width = 256;
@@ -40,7 +40,7 @@ function WARN_TEX() {
 const tmp = V();
 const tmp2 = V();
 
-function nearestHero(A, p) {
+export function nearestHero(A, p) {
   let best = null;
   let bd = Infinity;
   for (const h of A.targets()) {
@@ -50,7 +50,7 @@ function nearestHero(A, p) {
   return best;
 }
 
-class BossBase {
+export class BossBase {
   constructor(A) {
     this.A = A;
     this.group = new THREE.Group();
@@ -983,9 +983,3 @@ export class StarEater extends BossBase {
 
 const MOUTH_DIR = new THREE.Vector3(0, -0.28, 0.96).normalize();
 
-export const BOSSES = [Serpent, Kraken, StarEater];
-export const BOSS_INFO = [
-  { name: 'Void Serpent', emoji: '🐍', tint: new THREE.Color(0.75, 0.9, 1.15), intro: 'The Void Serpent! Blast it with your powers!' },
-  { name: 'Nebula Kraken', emoji: '🦑', tint: new THREE.Color(1.15, 0.8, 1.05), intro: 'The Nebula Kraken! Watch out for its tentacles!' },
-  { name: 'Star Eater', emoji: '👁️', tint: new THREE.Color(1.2, 0.75, 0.75), intro: 'The Star Eater! It ate all the stars. Let\'s stop it for good!' },
-];

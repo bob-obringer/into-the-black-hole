@@ -263,3 +263,48 @@ export class Shockwaves {
   }
 }
 const SHOCK_GEO = new THREE.PlaneGeometry(1, 1);
+
+// ---------------- emoji pictures for 3D signs ----------------
+const emojiTexCache = new Map();
+export function emojiTexture(e) {
+  if (emojiTexCache.has(e)) return emojiTexCache.get(e);
+  const c = document.createElement('canvas');
+  c.width = c.height = 256;
+  const g = c.getContext('2d');
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  g.font = '200px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
+  g.fillText(e, 128, 140);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  emojiTexCache.set(e, t);
+  return t;
+}
+
+export function emojiSprite(e, size = 4) {
+  const m = new THREE.SpriteMaterial({ map: emojiTexture(e), color: new THREE.Color(1.5, 1.5, 1.5), transparent: true, depthWrite: false });
+  const s = new THREE.Sprite(m);
+  s.scale.setScalar(size);
+  s.renderOrder = 10;
+  return s;
+}
+
+// Does this device draw this emoji in color? (older iPads may not know newer emoji)
+export function emojiOk(e) {
+  try {
+    const c = document.createElement('canvas');
+    c.width = c.height = 32;
+    const g = c.getContext('2d');
+    g.textBaseline = 'middle';
+    g.font = '28px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
+    g.fillText(e, 0, 16);
+    const d = g.getImageData(0, 0, 32, 32).data;
+    for (let i = 0; i < d.length; i += 4) {
+      const r = d[i], gg = d[i + 1], b = d[i + 2], a = d[i + 3];
+      if (a > 0 && Math.max(r, gg, b) - Math.min(r, gg, b) > 40) return true;
+    }
+    return false;
+  } catch (err) {
+    return true;
+  }
+}

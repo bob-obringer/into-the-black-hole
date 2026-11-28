@@ -1,4 +1,4 @@
-// Keyboard (1 or 2 players), touch (1 player) and gamepads.
+// Keyboard, touch and gamepad controls (one player).
 const keys = new Set();
 const pressedOnce = new Set();
 
@@ -9,7 +9,6 @@ export const input = {
   touch: false,
   keyboard: false,
   onPause: null,
-  onJoin: null,
   enabled: true,
 };
 
@@ -21,9 +20,6 @@ window.addEventListener('keydown', (e) => {
   keys.add(e.code);
   input.keyboard = true;
   if (e.code === 'Escape' || e.code === 'KeyP') input.onPause && input.onPause();
-  if (e.code === 'Enter' && !e.repeat && !input.p2Joined && input.enabled && input.onJoin) {
-    if (input.onJoin()) input.p2Joined = true;
-  }
 });
 window.addEventListener('keyup', (e) => keys.delete(e.code));
 window.addEventListener('blur', () => keys.clear());
@@ -160,26 +156,14 @@ function clampLen(p) {
 }
 
 export function updateInput() {
-  const [a, b] = input.p;
-  const two = input.p2Joined;
-  // player 1: WASD (+ arrows when alone)
-  a.x = (k('KeyD') ? 1 : 0) - (k('KeyA') ? 1 : 0);
-  a.y = (k('KeyW') ? 1 : 0) - (k('KeyS') ? 1 : 0);
-  if (!two) {
-    a.x += (k('ArrowRight') ? 1 : 0) - (k('ArrowLeft') ? 1 : 0);
-    a.y += (k('ArrowUp') ? 1 : 0) - (k('ArrowDown') ? 1 : 0);
-  }
-  a.attack = k('Space') || (!two && (k('KeyJ') || k('KeyF')));
-  a.shield = once('KeyE') || once('ShiftLeft') || (!two && (once('ShiftRight') || once('KeyK')));
-  a.super = once('KeyQ') || (!two && (once('Slash') || once('KeyL')));
-  // player 2: arrows + Enter / Right Shift / Slash
-  b.x = (k('ArrowRight') ? 1 : 0) - (k('ArrowLeft') ? 1 : 0);
-  b.y = (k('ArrowUp') ? 1 : 0) - (k('ArrowDown') ? 1 : 0);
-  b.attack = k('Enter') || k('Period');
-  b.shield = once('ShiftRight') || once('Comma');
-  b.super = once('Slash');
+  const a = input.p[0];
+  // one player: WASD or arrows to fly
+  a.x = (k('KeyD') || k('ArrowRight') ? 1 : 0) - (k('KeyA') || k('ArrowLeft') ? 1 : 0);
+  a.y = (k('KeyW') || k('ArrowUp') ? 1 : 0) - (k('KeyS') || k('ArrowDown') ? 1 : 0);
+  a.attack = k('Space') || k('Enter') || k('KeyJ') || k('KeyF');
+  a.shield = once('KeyE') || once('ShiftLeft') || once('ShiftRight') || once('KeyK');
+  a.super = once('KeyQ') || once('Slash') || once('KeyL');
 
-  // touch -> player 1
   if (input.touch) {
     if (T.stickId !== null) { a.x += T.x; a.y += T.y; }
     a.attack = a.attack || T.blast || T.blastBtn;
@@ -189,7 +173,6 @@ export function updateInput() {
     T.super = false;
   }
 
-  // gamepads
   const g0 = readPad(0);
   if (g0) {
     a.x += g0.x; a.y += g0.y;
@@ -198,20 +181,7 @@ export function updateInput() {
     a.super = a.super || g0.super;
     if (g0.start) input.onPause && input.onPause();
   }
-  const g1 = readPad(1);
-  if (g1) {
-    if (!input.p2Joined && (g1.attack || g1.start) && input.enabled && input.onJoin) {
-      if (input.onJoin()) input.p2Joined = true;
-    }
-    if (input.p2Joined) {
-      b.x += g1.x; b.y += g1.y;
-      b.attack = b.attack || g1.attack;
-      b.shield = b.shield || g1.shield;
-      b.super = b.super || g1.super;
-    }
-  }
   clampLen(a);
-  clampLen(b);
   pressedOnce.clear();
 }
 

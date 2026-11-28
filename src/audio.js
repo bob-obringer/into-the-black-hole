@@ -224,6 +224,12 @@ export const sfx = {
     noiseHit(t, { dur, vol: 0.35, freq: 200, sweep: 20, q: 1.5 });
     tone(80, t, { type: 'sine', dur, vol: 0.3, glide: 6, attack: dur * 0.7 });
   },
+  moan() {
+    if (!ctx) return;
+    const t = ctx.currentTime;
+    tone(180, t, { type: 'sine', dur: 1.6, vol: 0.18, glide: 0.55, attack: 0.3 });
+    tone(270, t + 0.2, { type: 'triangle', dur: 1.4, vol: 0.08, glide: 0.6, attack: 0.3 });
+  },
   chime() {
     if (!ctx) return;
     const t = ctx.currentTime;

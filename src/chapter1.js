@@ -131,14 +131,13 @@ export class Chapter1 {
 
   start() {
     const G = this.G;
-    const { p1, p2 } = G.team;
-    p1.pos.set(-1.8, 0, 0);
-    p2.pos.set(1.8, 0.4, 0);
+    const { p1 } = G.team;
+    p1.pos.set(0, 0, 0);
     p1.vel.set(0, 0, 0);
-    p2.vel.set(0, 0, 0);
-    for (const h of [p1, p2]) { h.dir.set(0, 0, -1); h.setVisible(true); h.targetScale = 1; }
-    p1.side = p1.kind === 'lion' ? 1 : -1;
-    p2.side = -p1.side;
+    p1.dir.set(0, 0, -1);
+    p1.setVisible(true);
+    p1.targetScale = 1;
+    p1.side = 1;
     G.sky.showTravel(true);
     G.sky.setInside(0);
     G.sky.setBright(1);
@@ -151,7 +150,7 @@ export class Chapter1 {
     playMusic('travel');
     hud.trip(true, 0);
     hud.boss(false);
-    this.say('Lion and Coyote! A black hole is gobbling up the stars. Fly to it and save the galaxy!', '🌌', 'intro');
+    this.say(`${G.team.name}! A black hole is gobbling up the stars. Fly to it and save the galaxy!`, '🌌', 'intro');
     if (input.keyboard && !input.touch) hud.keysHelp(10000);
   }
 
@@ -200,33 +199,6 @@ export class Chapter1 {
     h.pos.y = clamp(h.pos.y + h.vel.y * dt, -BOUND_Y, BOUND_Y);
   }
 
-  aiControl(h, lead, dt) {
-    // follow beside the leader, grab nearby gems, aim for rings
-    const tx = lead.pos.x + (lead.pos.x > 6 ? -3.6 : 3.6);
-    let goal = new THREE.Vector2(tx, lead.pos.y + 0.6);
-    let bestD = 45;
-    for (const r of this.rings) {
-      if (r.passed) continue;
-      const ahead = h.pos.z - r.z;
-      if (ahead > 0 && ahead < bestD) { bestD = ahead; goal.set(r.x + (r.r > 4 ? 2.5 : 0.8), r.y + 0.4); }
-    }
-    if (bestD >= 45) {
-      for (const g of this.G.gems.list) {
-        const ahead = h.pos.z - g.pos.z;
-        if (ahead > 0 && ahead < 25 && Math.abs(g.pos.x - h.pos.x) < 6 && Math.abs(g.pos.y - h.pos.y) < 4) {
-          goal.set(g.pos.x, g.pos.y);
-          break;
-        }
-      }
-    }
-    const vx = clamp((goal.x - h.pos.x) * 3, -15, 15);
-    const vy = clamp((goal.y - h.pos.y) * 3, -12, 12);
-    h.vel.x = damp(h.vel.x, vx, 4, dt);
-    h.vel.y = damp(h.vel.y, vy, 4, dt);
-    h.pos.x = clamp(h.pos.x + h.vel.x * dt, -BOUND_X, BOUND_X);
-    h.pos.y = clamp(h.pos.y + h.vel.y * dt, -BOUND_Y, BOUND_Y);
-  }
-
   aimFor(h) {
     let best = null;
     let bd = 90;
@@ -243,7 +215,7 @@ export class Chapter1 {
 
   update(dt) {
     const G = this.G;
-    const { p1, p2 } = G.team;
+    const { p1 } = G.team;
     this.time += dt;
     // speed + travel
     this.boost = Math.max(0, this.boost - dt * 9);
@@ -260,19 +232,15 @@ export class Chapter1 {
 
     // narration milestones
     if (this.d > 260) this.say('Fly through the rainbow rings to go faster!', '🌈', 'rings');
-    if (this.d > 1150) this.say('Grab the star gems! They charge up your team super!', '💎', 'gems');
+    if (this.d > 1150) this.say('Grab the star gems! They charge up your super power!', '💎', 'gems');
     if (this.d > 2080) this.say('Uh oh, shadow bubbles! Blast them to free the gems!', '🫧', 'bubbles');
     if (this.d > 3920) this.say('The rings are wiggling! Follow them!', '🌀', 'moving');
     if (this.d > 4650) this.say('A rainbow tunnel! Stay inside!', '🌈', 'coil');
     if (this.d > 5820) this.say('There it is... the black hole! Fly through the giant gate!', '🕳️', 'gate');
 
     // heroes
-    const p2Human = input.p2Joined;
-    p2.isAI = !p2Human;
     this.control(p1, input.p[0], dt);
-    if (p2Human) this.control(p2, input.p[1], dt);
-    else if (!p2.hidden) this.aiControl(p2, p1, dt);
-    for (const h of [p1, p2]) {
+    for (const h of [p1]) {
       h.pos.z = this.rigZ;
       h.dir.set(h.vel.x * 0.012, h.vel.y * 0.004, -1).normalize();
       h.roll = damp(h.roll, -h.vel.x * 0.025, 6, dt);
@@ -281,22 +249,15 @@ export class Chapter1 {
     if (superOn) { p1.pos.y = clamp(p1.pos.y, -BOUND_Y + 1.5, BOUND_Y - 1); }
 
     // actions
-    const inputs = [input.p[0], input.p[1]];
-    const humans = p2Human ? [p1, p2] : [p1];
-    humans.forEach((h, i) => {
-      const inp = inputs[i];
-      if (inp.shield) h.tryShield();
-      if (inp.super && G.team.startSuper()) this.say('Team up! Star Beast!', '⭐', null);
-      if (inp.attack && !h.hidden && !(superOn && h === p2)) {
-        const b = this.aimFor(h);
-        G.shots.fire(h, b ? b.pos : h.pos.clone().add(new THREE.Vector3(0, 0, -40)), { extra: this.speed });
-      }
-    });
-    if (!p2Human && !p2.hidden) {
-      const b = this.aimFor(p2);
-      if (b && p2.pos.z - b.pos.z < 60) G.shots.fire(p2, b.pos, { aiScale: 0.6, extra: this.speed });
+    const humans = [p1];
+    const inp = input.p[0];
+    if (inp.shield) p1.tryShield();
+    if (inp.super && G.team.startSuper()) this.say('Star Beast power!', '⭐', null);
+    if (inp.attack && !p1.hidden) {
+      const b = this.aimFor(p1);
+      G.shots.fire(p1, b ? b.pos : p1.pos.clone().add(new THREE.Vector3(0, 0, -40)), { extra: this.speed });
     }
-    if (G.team.superReady) this.say('Your super is ready! Press Q or tap the star!', '⭐', 'superready');
+    if (G.team.superReady) this.say(input.touch ? 'Your super is ready! Tap the star!' : 'Your super is ready! Press Q!', '⭐', 'superready');
 
     // shots vs bubbles
     const spheres = [];
@@ -389,10 +350,10 @@ export class Chapter1 {
       b.flash = Math.max(0, b.flash - dt * 4);
       b.m.scale.setScalar(1 + b.flash * 0.25);
       b.m.userData.eyes.scale.y = Math.sin(b.wob * 2.0) > 0.97 ? 0.1 : 1;
-      for (const h of [p1, p2]) {
+      for (const h of [p1]) {
         if (h.hidden) continue;
         if (h.pos.distanceToSquared(b.pos) < (2.2 + h.scale) ** 2) {
-          if (h.isAI || h.inBeast) { this.popBubble(b, false); break; }
+          if (h.inBeast) { this.popBubble(b, false); break; }
           if (h.struck()) {
             G.team.loseGems(h, 2);
             this.say('Bonk! Blast the bubbles before they bump you!', '💥', 'bonk');
@@ -408,17 +369,16 @@ export class Chapter1 {
     }
 
     // gems: collect + cull behind
-    G.gems.update(dt, [p1, p2]);
+    G.gems.update(dt, [p1]);
     G.gems.cull((g) => g.pos.z > this.rigZ + 25);
 
     G.team.updateSuper(dt);
-    for (const h of [p1, p2]) h.update(dt, 0.75);
+    p1.update(dt, 0.75);
 
     // camera
-    const cx = p2Human ? (p1.pos.x + p2.pos.x) / 2 : p1.pos.x * 0.8 + p2.pos.x * 0.2;
-    const cy = p2Human ? (p1.pos.y + p2.pos.y) / 2 : p1.pos.y * 0.8 + p2.pos.y * 0.2;
-    const sep = p2Human ? Math.abs(p1.pos.x - p2.pos.x) * 0.35 : 0;
-    const back = 8.8 + sep + (superOn ? 5 : 0);
+    const cx = p1.pos.x;
+    const cy = p1.pos.y;
+    const back = 8.8 + (superOn ? 5 : 0);
     this.camPos.set(cx * 0.6, cy * 0.55 + 2.2 + (superOn ? 1.5 : 0), this.rigZ + back);
     this.camLook.set(cx * 0.75, cy * 0.7 + 0.5, this.rigZ - 30);
     const cam = G.camera;
