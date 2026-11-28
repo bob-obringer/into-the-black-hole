@@ -224,14 +224,16 @@ function updateTitle(dt) {
   cam.updateProjectionMatrix();
   cam.lookAt(0, 0.6, 0);
   const sel = kind === 'lion' ? tLion : tCoy;
+  // only the hero you picked is shown
   for (const c of [tLion, tCoy]) {
     const on = c === sel;
-    const s = damp(c.root.scale.x, on ? 1.35 : 1.0, 6, dt);
-    c.setScale(s);
-    c.setBright(on ? 1.0 : 0.55);
+    c.root.visible = on;
+    if (!on) { c.setScale(0.8); continue; }
+    c.setScale(damp(c.root.scale.x, 1.45, 6, dt));
+    c.setBright(1.0);
     c.animate(dt, 0.6);
   }
-  // they gallop toward each other, a little turned toward us
+  // gallops toward the middle, a little turned toward us
   tLion.root.rotation.set(0, -0.55 + Math.sin(t * 0.5) * 0.08, 0);
   tCoy.root.rotation.set(0, Math.PI + 0.55 + Math.sin(t * 0.5 + 1) * 0.08, 0);
   const aspect = window.innerWidth / window.innerHeight;
