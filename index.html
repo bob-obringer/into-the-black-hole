@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Into the Black Hole" />
+    <meta name="theme-color" content="#05030f" />
+    <title>Lion &amp; Coyote: Into the Black Hole</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <div id="app"></div>
+    <div id="flash"></div>
+
+    <!-- HUD -->
+    <div id="hud" class="hidden">
+      <div id="hud-left">
+        <div class="pill" id="gem-pill"><span class="gem-ico"></span><span id="gem-count">0</span></div>
+        <div class="pill" id="super-pill">
+          <span class="super-ico">⭐</span>
+          <div id="super-bar"><div id="super-fill"></div></div>
+        </div>
+      </div>
+
+      <div id="hud-center">
+        <div id="trip" class="hidden">
+          <div id="trip-track"><div id="trip-fill"></div><div id="trip-hero"></div></div>
+          <div id="trip-goal"></div>
+        </div>
+        <div id="boss" class="hidden">
+          <span id="boss-emoji">🐍</span>
+          <div id="boss-bar"><div id="boss-fill"></div></div>
+        </div>
+      </div>
+
+      <div id="hud-right">
+        <button id="btn-sound" class="round-btn" aria-label="Sound">🔊</button>
+        <button id="btn-pause" class="round-btn" aria-label="Pause">⏸</button>
+      </div>
+
+      <div id="p2-hint" class="hidden"><span class="key">Enter</span><span>👥</span></div>
+    </div>
+
+    <div id="caption" class="hidden"><span id="caption-ico"></span><span id="caption-text"></span></div>
+
+    <div id="bossname" class="hidden">
+      <div class="bn-emoji" id="bn-emoji"></div>
+      <div class="bn-name" id="bn-name"></div>
+    </div>
+
+    <!-- Touch controls -->
+    <div id="touch" class="hidden">
+      <div id="stick"><div id="stick-knob"></div></div>
+      <button id="t-super" class="t-btn" aria-label="Team super">⭐</button>
+      <button id="t-shield" class="t-btn" aria-label="Shield">🫧<div class="cd" id="t-shield-cd"></div></button>
+      <button id="t-blast" class="t-btn big" aria-label="Blast">✨</button>
+    </div>
+
+    <!-- Keyboard picture help -->
+    <div id="keys-help" class="hidden">
+      <div class="kh-row"><span class="key">W</span><span class="key">A</span><span class="key">S</span><span class="key">D</span><span class="kh-or">/</span><span class="key">↑</span><span class="key">←</span><span class="key">↓</span><span class="key">→</span><span class="kh-ico">🪽</span></div>
+      <div class="kh-row"><span class="key wide">Space</span><span class="kh-ico">✨</span></div>
+      <div class="kh-row"><span class="key">E</span><span class="kh-ico">🫧</span><span class="key">Q</span><span class="kh-ico">⭐</span></div>
+      <div class="kh-row"><span class="key wide">Enter</span><span class="kh-ico">👥</span></div>
+    </div>
+
+    <!-- Pause -->
+    <div id="pause" class="overlay hidden">
+      <div class="card">
+        <div class="card-title">⏸</div>
+        <button id="btn-resume" class="big-btn play">▶</button>
+        <button id="btn-home" class="big-btn">🏠</button>
+      </div>
+    </div>
+
+    <!-- Title -->
+    <div id="title" class="overlay">
+      <div class="title-inner">
+        <h1><span class="t1">Lion &amp; Coyote</span><span class="t2">Into the Black Hole</span></h1>
+        <div id="pick">
+          <button class="hero-card" id="pick-lion" data-kind="lion">
+            <div class="hc-art" id="art-lion"></div>
+            <div class="hc-name">🦁 Lion</div>
+          </button>
+          <button class="hero-card" id="pick-coyote" data-kind="coyote">
+            <div class="hc-art" id="art-coyote"></div>
+            <div class="hc-name">🐺 Coyote</div>
+          </button>
+        </div>
+        <div id="title-buttons">
+          <button id="btn-play" class="big-btn play">▶ Play</button>
+          <button id="btn-continue" class="big-btn hidden"></button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Victory -->
+    <div id="victory" class="overlay hidden">
+      <div class="card victory-card">
+        <div class="v-stars">🌟</div>
+        <div class="card-title">You saved the galaxy!</div>
+        <div class="v-gems"><span class="gem-ico"></span><span id="v-gems">0</span></div>
+        <button id="btn-again" class="big-btn play">▶ Again</button>
+      </div>
+    </div>
+
+    <div id="loading">✨</div>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
